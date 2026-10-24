@@ -17,6 +17,15 @@ test("malformed input is rejected", () => {
   assert.throws(() => parseReply(bytes('{"ok":false}')));
 });
 
+test("a peer's reply error is bounded and terminal-safe", () => {
+  const reply = parseReply(encodeReply({ ok: false, error: `\x1b]0;pwned\x07${"x".repeat(1000)}` }));
+  assert.equal(reply.ok, false);
+  if (!reply.ok) {
+    assert.equal(reply.error.length, 200);
+    assert.doesNotMatch(reply.error, /\x1b|\x07/);
+  }
+});
+
 test("a request carries only the text", () => {
   assert.equal(new TextDecoder().decode(encodeRequest({ text: "x", extra: 1 } as never)), '{"text":"x"}');
 });

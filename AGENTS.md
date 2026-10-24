@@ -23,6 +23,7 @@ npm run ci
 - `peer-endpoint.ts`: iroh I/O: bind, accept loop, per-connection receive, send
 - `send-outcome.ts`: `delivered` / `not-delivered` / `unknown`
 - `peer-message.ts`, `peer-message-renderer.ts`: session custom message and its TUI rendering
+- `terminal-safe.ts`: strips control characters from peer-controlled text before it is drawn (pure)
 
 ## Compatibility contracts
 

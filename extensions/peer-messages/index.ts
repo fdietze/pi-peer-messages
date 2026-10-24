@@ -18,6 +18,7 @@ import {
   type ReachabilityMarker,
 } from "./reachability-marker.ts";
 import { formatSendOutcome } from "./send-outcome.ts";
+import { terminalSafe } from "./terminal-safe.ts";
 import { deriveSessionSecretKey, type SessionIdentity } from "./session-secret-key.ts";
 
 type Entries = Pick<SessionManager, "getEntries">;
@@ -112,8 +113,9 @@ export default function peerMessages(pi: ExtensionAPI) {
       }),
       renderCall: (args, theme) =>
         new Text(
-          `${theme.fg("toolTitle", theme.bold("send_peer_message"))} ${theme.fg("dim", args.address ?? "")}\n` +
-            theme.fg("toolOutput", args.text ?? ""),
+          // The model may echo peer-controlled text here, so it is sanitized like received text.
+          `${theme.fg("toolTitle", theme.bold("send_peer_message"))} ${theme.fg("dim", terminalSafe(args.address ?? ""))}\n` +
+            theme.fg("toolOutput", terminalSafe(args.text ?? "")),
           0,
           0,
         ),

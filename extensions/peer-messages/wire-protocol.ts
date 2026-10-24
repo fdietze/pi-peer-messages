@@ -4,6 +4,8 @@
  * Pure encode/parse only; peer-endpoint.ts does the I/O.
  */
 
+import { terminalSafe } from "./terminal-safe.ts";
+
 /** The version lives in the ALPN, so incompatible peers fail the TLS handshake. */
 export const PEER_MESSAGE_ALPN = "pi-peer-message/0";
 
@@ -44,10 +46,15 @@ export function parseRequest(bytes: Uint8Array): PeerRequest {
   return { text: (value as { text: string }).text };
 }
 
-/** Parse untrusted reply bytes. */
+/** Longest peer-supplied error kept; it ends up in the sender's tool result. */
+const REPLY_ERROR_MAX_CHARS = 200;
+
+/** Parse untrusted reply bytes. The error is peer-controlled, so it is bounded and sanitized. */
 export function parseReply(bytes: Uint8Array): PeerReply {
   const value = parseJson(bytes) as { ok?: unknown; error?: unknown } | null;
   if (value?.ok === true) return { ok: true };
-  if (value?.ok === false && typeof value.error === "string") return { ok: false, error: value.error };
+  if (value?.ok === false && typeof value.error === "string") {
+    return { ok: false, error: terminalSafe(value.error.slice(0, REPLY_ERROR_MAX_CHARS)) };
+  }
   throw new Error("malformed reply");
 }

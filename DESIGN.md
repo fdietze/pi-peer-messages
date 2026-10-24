@@ -62,7 +62,7 @@ Rationale: binding in every session (interactive, `pi -p`, every subagent child)
 The tool description says: you may retry after `unknown`; duplicates are possible. The receiver catches the throw of a stale pi runtime and replies `ok:false`.
 
 ### Delivery into the session
-`pi.sendMessage` with custom type `peer-message`, `triggerTurn: true`, `deliverAs: "steer"` (same pattern as `pi-actor-subagents/extensions/actor-subagents/index.ts`). Model-facing content: `[peer message from <full address>]: <JSON.stringify(text)>`. The JSON string encoding keeps message text on one line, so it cannot fake a second provenance header. Structured `details` keep `{from, text}`; a renderer parses them at the display boundary.
+`pi.sendMessage` with custom type `peer-message`, `triggerTurn: true`, `deliverAs: "steer"` (same pattern as `pi-actor-subagents/extensions/actor-subagents/index.ts`). Model-facing content: `[peer message from <full address>]: <JSON.stringify(text)>`. The JSON string encoding keeps message text on one line, so it cannot fake a second provenance header. Structured `details` keep `{from, text}`; a renderer parses them at the display boundary. Every peer-controlled string drawn in the TUI (message text, reply errors, echoed tool arguments) passes `terminalSafe`, so escape sequences cannot drive the terminal or fake pi's UI; reply errors are also capped at 200 characters.
 
 ### Agent and human interface
 - Tool `send_peer_message({ address, text })` → `delivered` | `not delivered: …` | `unknown: …`.
@@ -82,6 +82,7 @@ extensions/peer-messages/
   send-outcome.ts          delivered / not-delivered / unknown
   peer-message.ts          session custom message + details parser (pure)
   peer-message-renderer.ts
+  terminal-safe.ts         control-character sanitizer for peer-controlled display text (pure)
 ```
 
 Tests: `session-secret-key` (deterministic; distinct per id and per timestamp), `wire-protocol` (parse), `peer-message` (header forgery), `reachability-marker`, `master-key` (concurrent creation), e2e with two endpoints in one process using the minimal preset and direct `127.0.0.1` addresses (no n0 dependency in CI), including a stalled sender that must not block other senders.
