@@ -20,7 +20,7 @@ pi install npm:pi-peer-messages
 
 | Interface | Purpose |
 |---|---|
-| `send_peer_message({ address, text })` | Send a message. Result: `delivered` (accepted by the receiving session), `not delivered`, or `unknown` (may have arrived; a retry can duplicate it). |
+| `send_peer_message({ addresses, text })` | Send one message to one or more peers. Each address is an independent delivery with its own result line: `delivered` (accepted by the receiving session), `not delivered`, or `unknown` (may have arrived; a retry can duplicate it). |
 | `/peer-address` | Make this session reachable and show its address. |
 
 A session listens only after `/peer-address` or its first `send_peer_message`, and again after every resume. Forks and new sessions get new addresses. Subagents of [pi-actor-subagents](https://github.com/fdietze/pi-actor-subagents) get their own addresses if this extension is listed in its `childExtensions`.

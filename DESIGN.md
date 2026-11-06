@@ -54,7 +54,7 @@ Rationale: binding in every session (interactive, `pi -p`, every subagent child)
 - No connection reuse (KISS); iroh caches discovery.
 
 ### Delivery semantics
-`send_peer_message` has three outcomes:
+`send_peer_message` has three outcomes per address:
 - `delivered`: the receiving pi session accepted the message via `pi.sendMessage` without a synchronous throw. It may still sit in the receiver's in-memory steer queue, or its triggered turn may fail (e.g. no model or API key); `pi.sendMessage` returns `void` and reports later errors only to the receiver.
 - `not delivered`: connect failed, rejected (`ok:false`), or too large.
 - `unknown`: timeout or connection lost after the message was written; the receiver may have delivered it.
@@ -65,7 +65,7 @@ The tool description says: you may retry after `unknown`; duplicates are possibl
 `pi.sendMessage` with custom type `peer-message`, `triggerTurn: true`, `deliverAs: "steer"` (same pattern as `pi-actor-subagents/extensions/actor-subagents/index.ts`). Model-facing content: `[peer message from <full address>]: <JSON.stringify(text)>`. The JSON string encoding keeps message text on one line, so it cannot fake a second provenance header. Structured `details` keep `{from, text}`; a renderer parses them at the display boundary. Every peer-controlled string drawn in the TUI (message text, reply errors, echoed tool arguments) passes `terminalSafe`, so escape sequences cannot drive the terminal or fake pi's UI; reply errors are also capped at 200 characters.
 
 ### Agent and human interface
-- Tool `send_peer_message({ address, text })` → `delivered` | `not delivered: …` | `unknown: …`.
+- Tool `send_peer_message({ addresses, text })`: one independent delivery per distinct address, sent in parallel. One result line per address: `<address>: delivered` | `not delivered: …` | `unknown: …`. All addresses are parsed before binding or sending, so one invalid address sends nothing. The tool fails unless every peer is `delivered`; the error lists all lines, so the agent knows whom to retry.
 - Command `/peer-address` makes the session reachable and shows its address to the human.
 - The agent gets no tool to read its own address (it replies via the sender address; removes a leak path).
 
@@ -80,6 +80,7 @@ extensions/peer-messages/
   wire-protocol.ts         ALPN, limits, deadline, request/reply codec (pure)
   peer-endpoint.ts         bind, accept loop, per-connection receive, send (iroh I/O)
   send-outcome.ts          delivered / not-delivered / unknown
+  send-to-peers.ts         parse addresses, fan out one text, per-peer result lines
   peer-message.ts          session custom message + details parser (pure)
   peer-message-renderer.ts
   terminal-safe.ts         control-character sanitizer for peer-controlled display text (pure)

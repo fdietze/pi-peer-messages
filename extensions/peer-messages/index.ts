@@ -8,7 +8,7 @@ import { Text } from "@earendil-works/pi-tui";
 import { presetN0 } from "@number0/iroh";
 import { Type } from "typebox";
 import { loadOrCreateMasterKey, readMasterKey } from "./master-key.ts";
-import { bindPeerEndpoint, type PeerEndpoint, parsePeerAddress, peerAddressOf } from "./peer-endpoint.ts";
+import { bindPeerEndpoint, type PeerEndpoint, peerAddressOf } from "./peer-endpoint.ts";
 import { PEER_MESSAGE_CUSTOM_TYPE, toPeerCustomMessage } from "./peer-message.ts";
 import { renderPeerMessage } from "./peer-message-renderer.ts";
 import {
@@ -17,7 +17,7 @@ import {
   REACHABILITY_MARKER_TYPE,
   type ReachabilityMarker,
 } from "./reachability-marker.ts";
-import { formatSendOutcome } from "./send-outcome.ts";
+import { parsePeerTargets, sendToPeers } from "./send-to-peers.ts";
 import { terminalSafe } from "./terminal-safe.ts";
 import { deriveSessionSecretKey, type SessionIdentity } from "./session-secret-key.ts";
 
@@ -101,40 +101,39 @@ export default function peerMessages(pi: ExtensionAPI) {
       name: "send_peer_message",
       label: "Send Peer Message",
       description:
-        "Send a text message to another pi agent session, identified by its peer address. " +
+        "Send a text message to one or more other pi agent sessions, identified by their peer addresses. " +
+        "Every address is an independent delivery with its own result line. " +
         "Addresses come from the user or from a received '[peer message from <address>]' header. " +
         "Sending also lets that session reply to you. " +
         "Result: 'delivered' means the receiving session accepted it, not that it was read or answered; " +
         "'not delivered' means it did not arrive; 'unknown' means it may have arrived, so a retry can duplicate it. " +
         "Replies arrive later as peer messages: end your turn instead of waiting.",
       parameters: Type.Object({
-        address: Type.String({ description: "Peer address of the receiving session" }),
+        addresses: Type.Array(Type.String(), {
+          minItems: 1,
+          description: "Peer addresses of the receiving sessions",
+        }),
         text: Type.String({ description: "Message text" }),
       }),
       renderCall: (args, theme) =>
         new Text(
           // The model may echo peer-controlled text here, so it is sanitized like received text.
-          `${theme.fg("toolTitle", theme.bold("send_peer_message"))} ${theme.fg("dim", terminalSafe(args.address ?? ""))}\n` +
+          `${theme.fg("toolTitle", theme.bold("send_peer_message"))} ${theme.fg("dim", terminalSafe((args.addresses ?? []).join(" ")))}\n` +
             theme.fg("toolOutput", terminalSafe(args.text ?? "")),
           0,
           0,
         ),
       execute: async (_toolCallId, args, _signal, _onUpdate, ctx) => {
-        let target: ReturnType<typeof parsePeerAddress>;
-        try {
-          target = parsePeerAddress(args.address);
-        } catch {
-          throw new Error(`not delivered: '${args.address}' is not a peer address`);
-        }
+        const targets = parsePeerTargets(args.addresses);
         let self: PeerEndpoint;
         try {
           self = await reachable(ctx.sessionManager);
         } catch (error) {
           throw new Error(`not delivered: ${errorMessage(error)}`);
         }
-        const result = formatSendOutcome(await self.send(target, args.text));
-        if (result !== "delivered") throw new Error(result);
-        return { content: [{ type: "text", text: result }], details: {} };
+        const report = await sendToPeers(self, targets, args.text);
+        if (!report.allDelivered) throw new Error(report.text);
+        return { content: [{ type: "text", text: report.text }], details: {} };
       },
     }),
   );

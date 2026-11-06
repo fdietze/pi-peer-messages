@@ -22,6 +22,7 @@ npm run ci
 - `wire-protocol.ts`: ALPN, limits, deadline, request/reply codec (pure)
 - `peer-endpoint.ts`: iroh I/O: bind, accept loop, per-connection receive, send
 - `send-outcome.ts`: `delivered` / `not-delivered` / `unknown`
+- `send-to-peers.ts`: parse addresses, send one text to many peers in parallel, one result line per peer
 - `peer-message.ts`, `peer-message-renderer.ts`: session custom message and its TUI rendering
 - `terminal-safe.ts`: strips control characters from peer-controlled text before it is drawn (pure)
 
