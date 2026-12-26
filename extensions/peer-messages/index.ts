@@ -3,7 +3,13 @@
  * The design and its rationale are in DESIGN.md.
  */
 import * as path from "node:path";
-import { defineTool, type ExtensionAPI, getAgentDir, type SessionManager } from "@earendil-works/pi-coding-agent";
+import {
+  copyToClipboard,
+  defineTool,
+  type ExtensionAPI,
+  getAgentDir,
+  type SessionManager,
+} from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { presetN0 } from "@number0/iroh";
 import { Type } from "typebox";
@@ -146,6 +152,27 @@ export default function peerMessages(pi: ExtensionAPI) {
         ctx.ui.notify(`Peer address of this session: ${self.address}`, "info");
       } catch (error) {
         ctx.ui.notify(`pi-peer-messages: ${errorMessage(error)}`, "error");
+      }
+    },
+  });
+
+  pi.registerCommand("peer-address-copy", {
+    description: "Make this session reachable and copy its peer address to the clipboard",
+    handler: async (_args, ctx) => {
+      let self: PeerEndpoint;
+      try {
+        self = await reachable(ctx.sessionManager);
+      } catch (error) {
+        ctx.ui.notify(`pi-peer-messages: ${errorMessage(error)}`, "error");
+        return;
+      }
+      // Both outcomes show the address, so it can always be copied by hand: over SSH pi copies
+      // via OSC 52, which a terminal may ignore without any error.
+      try {
+        await copyToClipboard(self.address);
+        ctx.ui.notify(`Copied peer address of this session: ${self.address}`, "info");
+      } catch (error) {
+        ctx.ui.notify(`${errorMessage(error)}. Peer address of this session: ${self.address}`, "warning");
       }
     },
   });

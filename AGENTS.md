@@ -14,7 +14,7 @@ npm run ci
 
 ## Architecture
 
-`extensions/peer-messages/index.ts` is the imperative shell: per session it derives the key, binds the endpoint lazily (single-flight), writes the reachability marker, registers `send_peer_message`, `/peer-address` and the message renderer, and closes on `session_shutdown`. State lives in the extension closure, never on `globalThis`, because pi-actor-subagents children share the process.
+`extensions/peer-messages/index.ts` is the imperative shell: per session it derives the key, binds the endpoint lazily (single-flight), writes the reachability marker, registers `send_peer_message`, `/peer-address`, `/peer-address-copy` and the message renderer, and closes on `session_shutdown`. State lives in the extension closure, never on `globalThis`, because pi-actor-subagents children share the process.
 
 - `session-secret-key.ts`: HKDF(master key, session id + creation timestamp) → 32-byte key (pure)
 - `master-key.ts`: race-free load-or-create of `<agentDir>/pi-peer-messages/master.key`
@@ -28,4 +28,4 @@ npm run ci
 
 ## Compatibility contracts
 
-ALPN `pi-peer-message/0`, the request/reply JSON, the HKDF info string, the master key path, custom message type `peer-message`, marker entry type `peer-address`, tool `send_peer_message`, command `/peer-address`. Changing any of them changes addresses or breaks peers; version deliberately.
+ALPN `pi-peer-message/0`, the request/reply JSON, the HKDF info string, the master key path, custom message type `peer-message`, marker entry type `peer-address`, tool `send_peer_message`, commands `/peer-address` and `/peer-address-copy`. Changing any of them changes addresses or breaks peers; version deliberately.

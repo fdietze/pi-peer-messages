@@ -14,7 +14,7 @@ pi install npm:pi-peer-messages
 
 ## Usage
 
-1. In the receiving session, run `/peer-address` and copy the address.
+1. In the receiving session, run `/peer-address-copy` to copy its address.
 2. Give it to the other agent, e.g. "send your findings to peer `<address>`".
 3. The other agent calls `send_peer_message`. The message arrives as `[peer message from <sender address>]` and starts or steers a turn; the receiver can reply to that address.
 
@@ -22,8 +22,9 @@ pi install npm:pi-peer-messages
 |---|---|
 | `send_peer_message({ addresses, text })` | Send one message to one or more peers. Each address is an independent delivery with its own result line: `delivered` (accepted by the receiving session), `not delivered`, or `unknown` (may have arrived; a retry can duplicate it). |
 | `/peer-address` | Make this session reachable and show its address. |
+| `/peer-address-copy` | Same, and copy the address to the clipboard. Over SSH this needs a terminal with OSC 52 support; inside tmux also `set-clipboard on`. |
 
-A session listens only after `/peer-address` or its first `send_peer_message`, and again after every resume. Forks and new sessions get new addresses. Subagents of [pi-actor-subagents](https://github.com/fdietze/pi-actor-subagents) get their own addresses if this extension is listed in its `childExtensions`.
+A session listens only after `/peer-address`, `/peer-address-copy` or its first `send_peer_message`, and again after every resume. Forks and new sessions get new addresses. Subagents of [pi-actor-subagents](https://github.com/fdietze/pi-actor-subagents) get their own addresses if this extension is listed in its `childExtensions`.
 
 ## Limits
 

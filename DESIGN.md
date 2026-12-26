@@ -34,13 +34,13 @@ A pi extension that lets agent sessions in different pi processes (and machines)
 EndpointId only (no ticket). Discovery via the n0 preset resolves id → relay/direct addresses (spike: connect by id only in ~466 ms). Stable across relay/IP changes.
 
 ### Reachability: listen lazily, remember it in the session
-A session binds its endpoint only once its address can be known to anyone: on the first `/peer-address` or `send_peer_message`. At that moment it appends a marker entry `{address}` via `pi.appendEntry`. On `session_start` it binds again only if a marker in `ctx.sessionManager.getEntries()` (the whole session file, not the current branch, so `/tree` navigation cannot silence it) matches this session's derived address; a fork inherits the marker but derives a different address, so it stays silent. The marker is written only after a successful bind and only if no matching marker exists.
+A session binds its endpoint only once its address can be known to anyone: on the first `/peer-address`, `/peer-address-copy` or `send_peer_message`. At that moment it appends a marker entry `{address}` via `pi.appendEntry`. On `session_start` it binds again only if a marker in `ctx.sessionManager.getEntries()` (the whole session file, not the current branch, so `/tree` navigation cannot silence it) matches this session's derived address; a fork inherits the marker but derives a different address, so it stays silent. The marker is written only after a successful bind and only if no matching marker exists.
 
 Rationale: binding in every session (interactive, `pi -p`, every subagent child) costs a relay connection, discovery publishing, and a 1.1–2.6 s `close()` on every quit, reload and session switch.
 
 ### Lifecycle
 - The endpoint lives in the extension closure of its session, not in a `globalThis` slot: `pi-actor-subagents` children share the process and `globalThis`, so a process-wide slot would let one session close another's endpoint. Pi awaits `session_shutdown` before invalidating a runtime and before the next `session_start` (reload, new, resume, fork), so the closure is sufficient.
-- Binding is single-flight: the closure holds one `Promise<Endpoint> | undefined` plus a `closed` flag. pi runs tools in parallel, so concurrent sends and `/peer-address` share the one pending bind.
+- Binding is single-flight: the closure holds one `Promise<Endpoint> | undefined` plus a `closed` flag. pi runs tools in parallel, so concurrent sends and address commands share the one pending bind.
 - `session_shutdown`: sets `closed`, awaits a pending bind, then an idempotent `close()` capped at ~2 s. Bind and send after `closed` fail with `not delivered`.
 - Bind is fast (~5–20 ms); `online()` (~0.5 s) is never awaited on `session_start`.
 - Known edge case: the same session opened in two pi processes → two endpoints with the same id (documented, not handled in v0).
@@ -67,6 +67,7 @@ The tool description says: you may retry after `unknown`; duplicates are possibl
 ### Agent and human interface
 - Tool `send_peer_message({ addresses, text })`: one independent delivery per distinct address, sent in parallel. One result line per address: `<address>: delivered` | `not delivered: …` | `unknown: …`. All addresses are parsed before binding or sending, so one invalid address sends nothing. The tool fails unless every peer is `delivered`; the error lists all lines, so the agent knows whom to retry.
 - Command `/peer-address` makes the session reachable and shows its address to the human.
+- Command `/peer-address-copy` does the same and copies the address with pi's `copyToClipboard` (native clipboard locally, OSC 52 over SSH). It always shows the address too, because OSC 52 gives no feedback.
 - The agent gets no tool to read its own address (it replies via the sender address; removes a leak path).
 
 ## Files
